@@ -1,0 +1,43 @@
+name: Flutter CI Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 'stable'
+
+      - name: Install dependencies
+        run: flutter --version
+
+      - name: Create flutter project
+        run: |
+          flutter create -t app --org com.moonfish harbeat_build
+
+      - name: Inject app code
+        run: |
+          rm -f harbeat_build/lib/main.dart
+          cp app_main.dart harbeat_build/lib/main.dart
+          cp pubspec.yaml harbeat_build/pubspec.yaml
+
+      - name: Build APK (debug)
+        working-directory: harbeat_build
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harbeat-apk
+          path: harbeat_build/build/app/outputs/flutter-apk/app-debug.apk
